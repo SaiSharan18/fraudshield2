@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FraudShield — AI Fraud Detection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --bg:#FFFFFF;
+  --primary:#16A34A;
+  --primary-light:#dcfce7;
+  --primary-dark:#15803d;
+  --secondary:#2563EB;
+  --secondary-light:#dbeafe;
+  --text:#1F2937;
+  --text-muted:#6B7280;
+  --text-light:#9CA3AF;
+  --warning:#F59E0B;
+  --warning-light:#fef3c7;
+  --fraud:#DC2626;
+  --fraud-light:#fee2e2;
+  --border:#E5E7EB;
+  --surface:#F9FAFB;
+  --surface2:#F3F4F6;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.06);
+  --shadow-md:0 4px 6px -1px rgba(0,0,0,.08),0 2px 4px -1px rgba(0,0,0,.05);
+  --shadow-lg:0 10px 15px -3px rgba(0,0,0,.08),0 4px 6px -2px rgba(0,0,0,.04);
+  --radius:10px;
+  --radius-lg:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;color:var(--text);background:var(--bg);line-height:1.5;overflow-x:hidden;}
+h1,h2,h3,h4{font-family:'Syne',sans-serif;line-height:1.2;}
+/* ── SCROLLBAR ─────── */
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-track{background:var(--surface);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+/* ─────────────────── AUTH ─────────────────── */
+#auth-screen{display:flex;min-height:100vh;}
+.auth-left{flex:1;display:flex;align-items:center;justify-content:center;padding:40px;}
+.auth-right{flex:1;background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 50%,#0d4a2a 100%);display:flex;align-items:center;justify-content:center;padding:60px;position:relative;overflow:hidden;}
+.auth-right::before{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");}
+.auth-brand{position:relative;z-index:1;text-align:center;color:white;}
+.auth-shield-icon{width:90px;height:90px;margin:0 auto 28px;background:linear-gradient(135deg,var(--primary),#059669);border-radius:22px;display:flex;align-items:center;justify-content:center;box-shadow:0 20px 40px rgba(22,163,74,.4);position:relative;}
+.auth-shield-icon::after{content:'';position:absolute;inset:-3px;border-radius:25px;background:linear-gradient(135deg,rgba(255,255,255,.2),transparent);z-index:-1;}
+.auth-shield-icon svg{width:46px;height:46px;fill:white;}
+.auth-brand h1{font-size:2.8rem;font-weight:800;margin-bottom:10px;letter-spacing:-1px;}
+.auth-brand p{font-size:1.05rem;opacity:.75;line-height:1.7;max-width:360px;margin:0 auto 36px;}
+.auth-stats{display:flex;gap:32px;justify-content:center;}
+.auth-stat{text-align:center;}
+.auth-stat .num{font-size:1.7rem;font-weight:700;color:#4ade80;}
+.auth-stat .lbl{font-size:.75rem;opacity:.6;text-transform:uppercase;letter-spacing:1px;}
+.floating-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:var(--radius-lg);padding:18px 22px;display:flex;align-items:center;gap:14px;margin-top:36px;backdrop-filter:blur(10px);}
+.fc-dot{width:10px;height:10px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;flex-shrink:0;}
+.fc-text{font-size:.82rem;opacity:.8;}
+.auth-card{width:100%;max-width:420px;}
+.auth-logo-sm{display:flex;align-items:center;gap:10px;margin-bottom:32px;}
+.auth-logo-sm .mini-shield{width:36px;height:36px;background:var(--primary);border-radius:8px;display:flex;align-items:center;justify-content:center;}
+.auth-logo-sm .mini-shield svg{width:20px;height:20px;fill:white;}
+.auth-logo-sm span{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800;color:var(--text);}
+.auth-tabs{display:flex;background:var(--surface2);border-radius:var(--radius);padding:4px;margin-bottom:28px;}
+.auth-tab{flex:1;padding:9px;text-align:center;border-radius:8px;cursor:pointer;font-weight:500;font-size:.9rem;color:var(--text-muted);transition:all .2s;}
+.auth-tab.active{background:white;color:var(--text);box-shadow:var(--shadow);}
+.form-group{margin-bottom:18px;}
+.form-group label{display:block;font-size:.82rem;font-weight:600;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;}
+.form-input{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:var(--radius);font-family:'DM Sans',sans-serif;font-size:.95rem;color:var(--text);outline:none;transition:border-color .2s,box-shadow .2s;background:white;}
+.form-input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(22,163,74,.12);}
+.form-input::placeholder{color:var(--text-light);}
+.btn-primary{width:100%;padding:12px;background:var(--primary);color:white;border:none;border-radius:var(--radius);font-family:'DM Sans',sans-serif;font-size:.95rem;font-weight:600;cursor:pointer;transition:all .2s;letter-spacing:.3px;}
+.btn-primary:hover{background:var(--primary-dark);transform:translateY(-1px);box-shadow:0 4px 12px rgba(22,163,74,.3);}
+.auth-err{background:var(--fraud-light);color:var(--fraud);border:1px solid rgba(220,38,38,.2);border-radius:var(--radius);padding:10px 14px;font-size:.85rem;margin-bottom:16px;display:none;}
+.auth-err.show{display:block;}
+.auth-success{background:var(--primary-light);color:var(--primary-dark);border:1px solid rgba(22,163,74,.2);border-radius:var(--radius);padding:10px 14px;font-size:.85rem;margin-bottom:16px;display:none;}
+.auth-success.show{display:block;}
+.divider{display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--text-light);font-size:.82rem;}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border);}
+.social-hint{text-align:center;font-size:.82rem;color:var(--text-muted);}
+.social-hint a{color:var(--primary);text-decoration:none;font-weight:600;}
+.pw-wrapper{position:relative;}
+.pw-toggle{position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--text-light);font-size:.85rem;user-select:none;}
+
+/* ─────────────────── APP SHELL ─────────────────── */
+#app{display:none;height:100vh;overflow:hidden;flex-direction:column;}
+#app.visible{display:flex;}
+
+/* TOPBAR */
+.topbar{height:60px;background:white;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;flex-shrink:0;z-index:100;}
+.topbar-logo{display:flex;align-items:center;gap:9px;text-decoration:none;}
+.topbar-logo .shield{width:32px;height:32px;background:var(--primary);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.topbar-logo .shield svg{width:18px;height:18px;fill:white;}
+.topbar-logo span{font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:800;color:var(--text);}
+.topbar-nav{display:flex;gap:2px;margin-left:20px;}
+.nav-item{padding:7px 14px;border-radius:8px;cursor:pointer;font-size:.88rem;font-weight:500;color:var(--text-muted);transition:all .2s;white-space:nowrap;}
+.nav-item:hover{background:var(--surface);color:var(--text);}
+.nav-item.active{background:var(--primary-light);color:var(--primary-dark);font-weight:600;}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:12px;}
+.user-chip{display:flex;align-items:center;gap:8px;padding:5px 12px;border-radius:20px;background:var(--surface);font-size:.85rem;font-weight:500;}
+.user-avatar{width:28px;height:28px;border-radius:50%;background:var(--primary);color:white;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;}
+.btn-logout{padding:6px 14px;border:1.5px solid var(--border);border-radius:8px;background:white;font-family:'DM Sans',sans-serif;font-size:.83rem;cursor:pointer;color:var(--text-muted);transition:all .2s;}
+.btn-logout:hover{border-color:var(--fraud);color:var(--fraud);}
+
+/* MAIN CONTENT */
+.main-content{flex:1;overflow:hidden;position:relative;}
+.page{position:absolute;inset:0;overflow-y:auto;padding:28px 32px;display:none;animation:fadeIn .2s ease;}
+.page.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+.page-header{margin-bottom:24px;}
+.page-title{font-size:1.7rem;font-weight:800;color:var(--text);}
+.page-sub{font-size:.9rem;color:var(--text-muted);margin-top:4px;}
+
+/* CARDS */
+.card{background:white;border:1px solid var(--border);border-radius:var(--radius-lg);padding:22px;box-shadow:var(--shadow);}
+.card-sm{padding:16px 18px;}
+.card-title{font-size:.8rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:14px;}
+
+/* STAT TILES */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+.stat-tile{background:white;border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px 20px;box-shadow:var(--shadow);}
+.stat-tile .label{font-size:.78rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px;}
+.stat-tile .value{font-size:2rem;font-weight:700;font-family:'Syne',sans-serif;line-height:1;}
+.stat-tile .delta{font-size:.78rem;color:var(--text-muted);margin-top:6px;}
+.stat-tile.green .value{color:var(--primary);}
+.stat-tile.blue .value{color:var(--secondary);}
+.stat-tile.red .value{color:var(--fraud);}
+.stat-tile.orange .value{color:var(--warning);}
+
+/* SECTION HEADERS */
+.section-label{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--text-muted);padding:8px 0 10px;border-top:1px solid var(--border);margin-top:4px;}
+.section-label:first-child{border-top:none;margin-top:0;padding-top:0;}
+
+/* ─────────────────── ANALYZE ─────────────────── */
+.analyze-grid{display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start;}
+.input-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.input-row.triple{grid-template-columns:1fr 1fr 1fr;}
+.inp-group{margin-bottom:14px;}
+.inp-group label{display:block;font-size:.78rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;}
+.inp-group input,.inp-group select{width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-family:'DM Sans',sans-serif;font-size:.9rem;color:var(--text);background:white;outline:none;transition:border-color .2s;}
+.inp-group input:focus,.inp-group select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(22,163,74,.1);}
+.inp-group select{cursor:pointer;}
+.btn-row{display:flex;gap:12px;margin-top:20px;}
+.btn-analyze{flex:1;padding:11px;background:var(--primary);color:white;border:none;border-radius:var(--radius);font-family:'DM Sans',sans-serif;font-size:.95rem;font-weight:600;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;}
+.btn-analyze:hover{background:var(--primary-dark);transform:translateY(-1px);box-shadow:0 4px 12px rgba(22,163,74,.3);}
+.btn-analyze:disabled{background:var(--border);color:var(--text-muted);cursor:not-allowed;transform:none;box-shadow:none;}
+.btn-clear{padding:11px 20px;background:white;color:var(--text-muted);border:1.5px solid var(--border);border-radius:var(--radius);font-family:'DM Sans',sans-serif;font-size:.95rem;cursor:pointer;transition:all .2s;}
+.btn-clear:hover{border-color:var(--text-muted);color:var(--text);}
+
+/* RISK PANEL */
+.risk-panel{position:sticky;top:0;}
+.risk-score-ring{width:110px;height:110px;margin:0 auto 16px;position:relative;}
+.risk-score-ring svg{width:100%;height:100%;transform:rotate(-90deg);}
+.risk-score-ring .track{fill:none;stroke:var(--surface2);stroke-width:10;}
+.risk-score-ring .fill{fill:none;stroke-width:10;stroke-linecap:round;transition:stroke-dasharray .6s ease,stroke .4s;}
+.risk-score-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.risk-score-center .score-num{font-size:1.5rem;font-weight:800;font-family:'Syne',sans-serif;}
+.risk-score-center .score-lbl{font-size:.65rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;}
+.risk-badge{text-align:center;padding:6px 14px;border-radius:20px;font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:16px;display:inline-block;}
+.risk-badge.low{background:var(--primary-light);color:var(--primary-dark);}
+.risk-badge.medium{background:var(--warning-light);color:#92400e;}
+.risk-badge.high{background:var(--fraud-light);color:var(--fraud);}
+.risk-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--surface2);font-size:.85rem;}
+.risk-row:last-child{border-bottom:none;}
+.risk-row .rk{color:var(--text-muted);}
+.risk-row .rv{font-weight:600;}
+.risk-meter{height:4px;border-radius:2px;background:var(--surface2);margin-top:4px;overflow:hidden;}
+.risk-meter .fill{height:100%;border-radius:2px;transition:width .5s ease;}
+.model-scores{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;}
+.model-pill{background:var(--surface);border-radius:8px;padding:9px 10px;font-size:.78rem;}
+.model-pill .mn{font-weight:600;color:var(--text-muted);margin-bottom:3px;}
+.model-pill .ms{font-size:1rem;font-weight:700;font-family:'DM Mono',monospace;}
+
+/* RESULT CARD */
+.result-banner{border-radius:var(--radius-lg);padding:20px;margin-bottom:20px;display:none;}
+.result-banner.show{display:flex;align-items:center;gap:16px;}
+.result-banner.safe{background:var(--primary-light);border:1.5px solid rgba(22,163,74,.25);}
+.result-banner.fraud{background:var(--fraud-light);border:1.5px solid rgba(220,38,38,.25);}
+.result-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex-shrink:0;}
+.result-banner.safe .result-icon{background:var(--primary);color:white;}
+.result-banner.fraud .result-icon{background:var(--fraud);color:white;}
+.result-text h3{font-size:1.05rem;font-weight:700;margin-bottom:2px;}
+.result-text p{font-size:.85rem;color:var(--text-muted);}
+.export-btn{margin-left:auto;padding:8px 16px;border-radius:8px;background:white;border:1.5px solid var(--border);font-family:'DM Sans',sans-serif;font-size:.82rem;cursor:pointer;transition:all .2s;font-weight:500;}
+.export-btn:hover{border-color:var(--secondary);color:var(--secondary);}
+
+/* ─────────────────── HISTORY ─────────────────── */
+.history-table{width:100%;border-collapse:collapse;font-size:.88rem;}
+.history-table th{padding:10px 14px;text-align:left;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text-muted);border-bottom:2px solid var(--border);background:var(--surface);}
+.history-table td{padding:11px 14px;border-bottom:1px solid var(--border);}
+.history-table tr:hover td{background:var(--surface);}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:.75rem;font-weight:700;}
+.badge.fraud-tag{background:var(--fraud-light);color:var(--fraud);}
+.badge.safe-tag{background:var(--primary-light);color:var(--primary-dark);}
+.badge.warn-tag{background:var(--warning-light);color:#92400e;}
+.score-bar{display:flex;align-items:center;gap:8px;}
+.score-bar .bar{flex:1;height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;}
+.score-bar .bar-fill{height:100%;border-radius:3px;}
+.empty-state{text-align:center;padding:60px 20px;color:var(--text-muted);}
+.empty-state .icon{font-size:2.5rem;margin-bottom:12px;}
+.empty-state p{font-size:.9rem;}
+
+/* ─────────────────── DASHBOARD ─────────────────── */
+.dashboard-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.model-card{background:white;border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;}
+.model-card-header{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+.model-badge{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:700;color:white;flex-shrink:0;}
+.model-badge.xgb{background:#2563EB;}
+.model-badge.lgb{background:#16A34A;}
+.model-badge.rf{background:#7C3AED;}
+.model-badge.lr{background:#F59E0B;}
+.model-badge.ens{background:linear-gradient(135deg,#2563EB,#16A34A);}
+.metric-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;}
+.metric-row:not(:last-child){border-bottom:1px solid var(--surface2);}
+.metric-name{font-size:.82rem;color:var(--text-muted);}
+.metric-val{font-family:'DM Mono',monospace;font-size:.88rem;font-weight:500;}
+.auc-bar{margin-top:10px;}
+.auc-bar .auc-track{background:var(--surface2);border-radius:4px;height:8px;overflow:hidden;margin-top:4px;}
+.auc-bar .auc-fill{height:100%;border-radius:4px;transition:width 1s ease;}
+.confusion-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-top:8px;}
+.cm-cell{padding:12px;border-radius:6px;text-align:center;}
+.cm-cell .cm-num{font-size:1.2rem;font-weight:700;font-family:'DM Mono',monospace;}
+.cm-cell .cm-lbl{font-size:.65rem;color:var(--text-muted);margin-top:2px;}
+.cm-tp{background:#dcfce7;}
+.cm-tn{background:#dcfce7;}
+.cm-fp{background:#fef3c7;}
+.cm-fn{background:#fee2e2;}
+.btn-secondary{padding:9px 18px;border:1.5px solid var(--border);border-radius:var(--radius);background:white;font-family:'DM Sans',sans-serif;font-size:.88rem;cursor:pointer;transition:all .2s;font-weight:500;color:var(--text-muted);}
+.btn-secondary:hover{border-color:var(--fraud);color:var(--fraud);}
+.ensemble-card{background:linear-gradient(135deg,#0f172a,#1e3a5f);border-radius:var(--radius-lg);padding:22px;color:white;margin-top:20px;}
+.ensemble-card .label{font-size:.78rem;opacity:.6;text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px;}
+.ensemble-card .big-num{font-size:3rem;font-weight:800;font-family:'Syne',sans-serif;line-height:1;}
+.ensemble-metric-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px;}
+.ens-metric{background:rgba(255,255,255,.08);border-radius:10px;padding:12px;}
+.ens-metric .em-lbl{font-size:.72rem;opacity:.6;margin-bottom:4px;}
+.ens-metric .em-val{font-size:1.2rem;font-weight:700;font-family:'DM Mono',monospace;}
+
+/* ─────────────────── EXPLAIN ─────────────────── */
+.explain-intro{background:linear-gradient(135deg,var(--secondary-light),var(--primary-light));border-radius:var(--radius-lg);padding:20px 24px;margin-bottom:22px;display:flex;align-items:center;gap:16px;}
+.explain-intro .icon{font-size:2rem;}
+.explain-intro p{font-size:.9rem;color:var(--text-muted);}
+.feature-bar-row{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--surface2);}
+.feature-bar-row:last-child{border-bottom:none;}
+.feat-name{min-width:180px;font-size:.85rem;font-weight:500;}
+.feat-bar{flex:1;height:10px;background:var(--surface2);border-radius:5px;overflow:hidden;}
+.feat-bar .fb-fill{height:100%;border-radius:5px;transition:width .7s ease;}
+.feat-pct{min-width:48px;text-align:right;font-size:.82rem;font-weight:600;font-family:'DM Mono',monospace;}
+.feat-direction{width:24px;text-align:center;font-size:.8rem;}
+.explain-note{background:var(--surface);border-radius:var(--radius);padding:14px 18px;font-size:.83rem;color:var(--text-muted);margin-top:16px;line-height:1.7;}
+
+/* ─────────────────── MODEL COMPARE ─────────────────── */
+.compare-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:24px;}
+.compare-col{background:white;border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;}
+.compare-col.ensemble-col{border-color:var(--primary);box-shadow:0 0 0 2px rgba(22,163,74,.15);}
+.compare-col-header{padding:14px 14px 10px;background:var(--surface);border-bottom:1px solid var(--border);}
+.compare-col-header .model-name{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+.compare-col-header .model-auc{font-size:1.5rem;font-weight:800;font-family:'Syne',sans-serif;margin-top:2px;}
+.compare-col-body{padding:14px;}
+.compare-metric{padding:6px 0;border-bottom:1px solid var(--surface2);}
+.compare-metric:last-child{border-bottom:none;}
+.compare-metric .cm-name{font-size:.75rem;color:var(--text-muted);margin-bottom:2px;}
+.compare-metric .cm-val{font-size:.92rem;font-weight:600;font-family:'DM Mono',monospace;}
+.compare-metric .cm-bar{height:5px;background:var(--surface2);border-radius:3px;overflow:hidden;margin-top:4px;}
+.compare-metric .cm-bar-fill{height:100%;border-radius:3px;}
+.winner-badge{display:inline-block;background:var(--primary);color:white;font-size:.65rem;font-weight:700;padding:2px 7px;border-radius:10px;margin-left:6px;vertical-align:middle;}
+.radar-wrap{background:white;border:1px solid var(--border);border-radius:var(--radius-lg);padding:22px;}
+.radar-canvas{display:flex;justify-content:center;margin-top:10px;}
+
+/* ─────────────────── HOME ─────────────────── */
+.home-hero{background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 50%,#0d4a2a 100%);border-radius:var(--radius-lg);padding:36px 40px;color:white;margin-bottom:24px;position:relative;overflow:hidden;}
+.home-hero::before{content:'';position:absolute;right:-60px;top:-60px;width:300px;height:300px;border-radius:50%;background:rgba(22,163,74,.12);}
+.home-hero h2{font-size:2rem;font-weight:800;margin-bottom:8px;}
+.home-hero p{opacity:.7;max-width:480px;font-size:.95rem;line-height:1.7;}
+.hero-actions{display:flex;gap:12px;margin-top:24px;}
+.btn-hero-primary{padding:11px 24px;background:var(--primary);color:white;border:none;border-radius:var(--radius);font-family:'DM Sans',sans-serif;font-size:.92rem;font-weight:600;cursor:pointer;transition:all .2s;}
+.btn-hero-primary:hover{background:var(--primary-dark);}
+.btn-hero-sec{padding:11px 24px;background:rgba(255,255,255,.1);color:white;border:1px solid rgba(255,255,255,.2);border-radius:var(--radius);font-family:'DM Sans',sans-serif;font-size:.92rem;font-weight:500;cursor:pointer;transition:all .2s;}
+.btn-hero-sec:hover{background:rgba(255,255,255,.18);}
+.features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px;}
+.feature-card{background:white;border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;box-shadow:var(--shadow);}
+.feature-card .fc-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;margin-bottom:14px;}
+.feature-card h4{font-size:.98rem;font-weight:700;margin-bottom:6px;}
+.feature-card p{font-size:.83rem;color:var(--text-muted);line-height:1.6;}
+.quick-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+
+/* LOADING SPINNER */
+.spinner{width:18px;height:18px;border:2px solid rgba(255,255,255,.3);border-top-color:white;border-radius:50%;animation:spin .6s linear infinite;display:none;}
+.spinner.show{display:inline-block;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* TOAST */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+.toast{padding:12px 18px;border-radius:10px;font-size:.85rem;font-weight:500;display:flex;align-items:center;gap:10px;box-shadow:var(--shadow-lg);animation:slideIn .3s ease;min-width:260px;}
+.toast.success{background:#f0fdf4;border:1px solid rgba(22,163,74,.3);color:var(--primary-dark);}
+.toast.error{background:var(--fraud-light);border:1px solid rgba(220,38,38,.3);color:var(--fraud);}
+.toast.info{background:var(--secondary-light);border:1px solid rgba(37,99,235,.3);color:var(--secondary);}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px);}to{opacity:1;transform:translateX(0);}}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  #auth-screen{flex-direction:column;}
+  .auth-right{display:none;}
+  .stat-grid{grid-template-columns:repeat(2,1fr);}
+  .analyze-grid{grid-template-columns:1fr;}
+  .dashboard-grid{grid-template-columns:1fr;}
+  .compare-grid{grid-template-columns:repeat(2,1fr);}
+  .features-grid{grid-template-columns:1fr 1fr;}
+  .topbar-nav{display:none;}
+}
+@media(max-width:600px){
+  .stat-grid{grid-template-columns:1fr 1fr;}
+  .input-row{grid-template-columns:1fr;}
+  .compare-grid{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ AUTH SCREEN ═══════════════ -->
+<div id="auth-screen">
+  <div class="auth-left">
+    <div class="auth-card">
+      <div class="auth-logo-sm">
+        <div class="mini-shield"><svg viewBox="0 0 24 24"><path d="M12 2L4 6v6c0 5.5 3.8 10.7 8 12 4.2-1.3 8-6.5 8-12V6l-8-4z"/></svg></div>
+        <span>FraudShield</span>
+      </div>
+      <div class="auth-tabs">
+        <div class="auth-tab active" id="tab-signin" onclick="switchTab('signin')">Sign In</div>
+        <div class="auth-tab" id="tab-register" onclick="switchTab('register')">Register</div>
+      </div>
+      <div id="auth-error" class="auth-err"></div>
+      <div id="auth-success" class="auth-success"></div>
+
+      <!-- SIGN IN -->
+      <div id="form-signin">
+        <div class="form-group">
+          <label>Email Address</label>
+          <input class="form-input" type="email" id="si-email" placeholder="you@company.com"/>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <div class="pw-wrapper">
+            <input class="form-input" type="password" id="si-password" placeholder="Enter password" onkeydown="if(event.key==='Enter')doSignIn()"/>
+            <span class="pw-toggle" onclick="togglePw('si-password',this)">Show</span>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="doSignIn()">Sign In to Dashboard</button>
+        <div class="divider">or</div>
+        <p class="social-hint">Don't have an account? <a href="#" onclick="switchTab('register')">Register free</a></p>
+      </div>
+
+      <!-- REGISTER -->
+      <div id="form-register" style="display:none;">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input class="form-input" type="text" id="reg-name" placeholder="John Smith"/>
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input class="form-input" type="email" id="reg-email" placeholder="you@company.com"/>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <div class="pw-wrapper">
+            <input class="form-input" type="password" id="reg-password" placeholder="Min 6 characters" onkeydown="if(event.key==='Enter')doRegister()"/>
+            <span class="pw-toggle" onclick="togglePw('reg-password',this)">Show</span>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="doRegister()">Create Account</button>
+        <div class="divider">or</div>
+        <p class="social-hint">Already have an account? <a href="#" onclick="switchTab('signin')">Sign in</a></p>
+      </div>
+    </div>
+  </div>
+  <div class="auth-right">
+    <div class="auth-brand">
+      <div class="auth-shield-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 2L4 6v6c0 5.5 3.8 10.7 8 12 4.2-1.3 8-6.5 8-12V6l-8-4zm0 2.2l6 3v5.8c0 4.1-2.8 8-6 9.3-3.2-1.3-6-5.2-6-9.3V7.2l6-3z"/><path d="M10.5 14.6L7.9 12l-1.1 1.1 3.7 3.7 7-7-1.1-1.1z"/></svg>
+      </div>
+      <h1>FraudShield</h1>
+      <p>Enterprise-grade AI fraud detection powered by an ensemble of 4 machine learning models. Detect threats in real-time with 93%+ AUC.</p>
+      <div class="auth-stats">
+        <div class="auth-stat"><div class="num">93%+</div><div class="lbl">AUC Score</div></div>
+        <div class="auth-stat"><div class="num">0.35</div><div class="lbl">F2 Threshold</div></div>
+        <div class="auth-stat"><div class="num">4</div><div class="lbl">ML Models</div></div>
+      </div>
+      <div class="floating-card">
+        <div class="fc-dot"></div>
+        <div class="fc-text">XGBoost · LightGBM · Random Forest · Logistic Regression — AUC-weighted ensemble</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ APP ═══════════════ -->
+<div id="app">
+  <div class="topbar">
+    <a class="topbar-logo" href="#">
+      <div class="shield"><svg viewBox="0 0 24 24" fill="white"><path d="M12 2L4 6v6c0 5.5 3.8 10.7 8 12 4.2-1.3 8-6.5 8-12V6l-8-4z"/></svg></div>
+      <span>FraudShield</span>
+    </a>
+    <nav class="topbar-nav">
+      <div class="nav-item active" onclick="showPage('home')">🏠 Home</div>
+      <div class="nav-item" onclick="showPage('analyze')">🔍 Analyze</div>
+      <div class="nav-item" onclick="showPage('history')">📋 History</div>
+      <div class="nav-item" onclick="showPage('dashboard')">📊 Dashboard</div>
+      <div class="nav-item" onclick="showPage('explain')">🧠 Explain</div>
+      <div class="nav-item" onclick="showPage('compare')">⚖️ Model Compare</div>
+    </nav>
+    <div class="topbar-right">
+      <div class="user-chip">
+        <div class="user-avatar" id="user-avatar">U</div>
+        <span id="user-name-top">User</span>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">Sign Out</button>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <!-- ── HOME ── -->
+    <div class="page active" id="page-home">
+      <div class="home-hero">
+        <h2>Welcome to FraudShield 🛡️</h2>
+        <p>AI-powered transaction fraud detection using an ensemble of XGBoost, LightGBM, Random Forest & Logistic Regression models trained on the IEEE-CIS Fraud Detection dataset.</p>
+        <div class="hero-actions">
+          <button class="btn-hero-primary" onclick="showPage('analyze')">Analyze Transaction</button>
+          <button class="btn-hero-sec" onclick="showPage('dashboard')">View Dashboard</button>
+        </div>
+      </div>
+
+      <div class="stat-grid" id="home-stats">
+        <div class="stat-tile green"><div class="label">Total Analyzed</div><div class="value" id="hs-total">0</div><div class="delta">All time</div></div>
+        <div class="stat-tile red"><div class="label">Fraud Flagged</div><div class="value" id="hs-fraud">0</div><div class="delta">Above threshold</div></div>
+        <div class="stat-tile blue"><div class="label">Ensemble AUC</div><div class="value">0.93+</div><div class="delta">Val set performance</div></div>
+        <div class="stat-tile orange"><div class="label">F2 Threshold</div><div class="value">0.35</div><div class="delta">Recall-optimised</div></div>
+      </div>
+
+      <div class="features-grid">
+        <div class="feature-card"><div class="fc-icon" style="background:#dcfce7">🚀</div><h4>XGBoost</h4><p>Gradient boosted trees with GPU support, early stopping, and AUC-optimised training on 590K+ transactions.</p></div>
+        <div class="feature-card"><div class="fc-icon" style="background:#dbeafe">⚡</div><h4>LightGBM</h4><p>Leaf-wise tree growth with 127 leaves, SMOTE oversampling, and calibrated probability outputs.</p></div>
+        <div class="feature-card"><div class="fc-icon" style="background:#ede9fe">🌲</div><h4>Random Forest</h4><p>80-tree ensemble with depth-10 trees, trained on top-150 XGBoost-selected features for speed.</p></div>
+        <div class="feature-card"><div class="fc-icon" style="background:#fef3c7">📈</div><h4>Logistic Regression</h4><p>Calibrated linear model with StandardScaler normalization, provides interpretable baseline probabilities.</p></div>
+        <div class="feature-card"><div class="fc-icon" style="background:#fce7f3">🎯</div><h4>AUC-Weighted Ensemble</h4><p>Combines all 4 models by their validation AUC scores — the ensemble consistently outperforms any single model.</p></div>
+        <div class="feature-card"><div class="fc-icon" style="background:#fee2e2">🔍</div><h4>F2 Threshold Search</h4><p>Grid search over 0.20–0.60 to find the recall-maximising threshold with 0.35 as default for production.</p></div>
+      </div>
+    </div>
+
+    <!-- ── ANALYZE ── -->
+    <div class="page" id="page-analyze">
+      <div class="page-header">
+        <div class="page-title">Analyze Transaction</div>
+        <div class="page-sub">Fill in transaction details to get a real-time fraud risk prediction from all 4 models.</div>
+      </div>
+      <div id="result-banner" class="result-banner">
+        <div class="result-icon" id="result-icon">✓</div>
+        <div class="result-text">
+          <h3 id="result-title">Transaction Analyzed</h3>
+          <p id="result-desc">Ensemble risk score computed.</p>
+        </div>
+        <button class="export-btn" onclick="exportPDF()">⬇ Export PDF</button>
+      </div>
+
+      <div class="analyze-grid">
+        <div>
+          <!-- Transaction Details -->
+          <div class="card">
+            <div class="section-label">Transaction Details</div>
+            <div class="input-row">
+              <div class="inp-group">
+                <label>Amount (USD)</label>
+                <input type="number" id="f-amount" placeholder="e.g. 249.99" min="0"/>
+              </div>
+              <div class="inp-group">
+                <label>Purchase Hour (0–23)</label>
+                <input type="number" id="f-hour" placeholder="e.g. 14" min="0" max="23"/>
+              </div>
+            </div>
+            <div class="input-row triple">
+              <div class="inp-group">
+                <label>Day of Week</label>
+                <select id="f-dow">
+                  <option value="0">Monday</option>
+                  <option value="1">Tuesday</option>
+                  <option value="2">Wednesday</option>
+                  <option value="3">Thursday</option>
+                  <option value="4">Friday</option>
+                  <option value="5">Saturday</option>
+                  <option value="6">Sunday</option>
+                </select>
+              </div>
+              <div class="inp-group">
+                <label>Product Category</label>
+                <select id="f-product">
+                  <option value="W">W — Electronics</option>
+                  <option value="H">H — Services</option>
+                  <option value="C">C — Cash</option>
+                  <option value="S">S — Software</option>
+                  <option value="R">R — General</option>
+                </select>
+              </div>
+              <div class="inp-group">
+                <label>Card Network</label>
+                <select id="f-card4">
+                  <option value="visa">Visa</option>
+                  <option value="mastercard">Mastercard</option>
+                  <option value="discover">Discover</option>
+                  <option value="american express">Amex</option>
+                </select>
+              </div>
+            </div>
+            <div class="input-row">
+              <div class="inp-group">
+                <label>Card Category</label>
+                <select id="f-card6">
+                  <option value="debit">Debit</option>
+                  <option value="credit">Credit</option>
+                  <option value="debit or credit">Debit or Credit</option>
+                  <option value="charge card">Charge Card</option>
+                </select>
+              </div>
+              <div class="inp-group">
+                <label>Card Usage Count</label>
+                <input type="number" id="f-cardcount" placeholder="# times used" min="0"/>
+              </div>
+            </div>
+
+            <!-- Card Identity -->
+            <div class="section-label">Card Identity</div>
+            <div class="input-row">
+              <div class="inp-group">
+                <label>Billing Zip / Addr1</label>
+                <input type="number" id="f-addr1" placeholder="e.g. 315"/>
+              </div>
+              <div class="inp-group">
+                <label>Country Code / Addr2</label>
+                <input type="number" id="f-addr2" placeholder="e.g. 87"/>
+              </div>
+            </div>
+            <div class="input-row triple">
+              <div class="inp-group">
+                <label>Purchase Email Domain</label>
+                <input type="text" id="f-pemail" placeholder="gmail.com"/>
+              </div>
+              <div class="inp-group">
+                <label>Recipient Email Domain</label>
+                <input type="text" id="f-remail" placeholder="yahoo.com"/>
+              </div>
+              <div class="inp-group">
+                <label>Address Match</label>
+                <select id="f-addrmatch">
+                  <option value="1">Yes — Addresses Match</option>
+                  <option value="0">No — Mismatch</option>
+                </select>
+              </div>
+            </div>
+            <div class="input-row">
+              <div class="inp-group">
+                <label>Missing Identity Fields</label>
+                <input type="number" id="f-idmissing" placeholder="0–38" min="0" max="38" value="0"/>
+              </div>
+              <div class="inp-group">
+                <label>Card Combo Frequency</label>
+                <input type="number" id="f-cardfreq" placeholder="# transactions" min="0" value="5"/>
+              </div>
+            </div>
+
+            <!-- Device & Location -->
+            <div class="section-label">Device &amp; Location</div>
+            <div class="input-row">
+              <div class="inp-group">
+                <label>Device Type</label>
+                <select id="f-devtype">
+                  <option value="desktop">Desktop</option>
+                  <option value="mobile">Mobile</option>
+                  <option value="unknown">Unknown</option>
+                </select>
+              </div>
+              <div class="inp-group">
+                <label>Country Code (id_15)</label>
+                <select id="f-country">
+                  <option value="found">Found</option>
+                  <option value="new">New</option>
+                  <option value="not found">Not Found</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button class="btn-analyze" id="analyze-btn" onclick="runAnalysis()">
+                <span class="spinner" id="analyze-spinner"></span>
+                <span id="analyze-btn-text">🔍 Analyse Transaction</span>
+              </button>
+              <button class="btn-clear" onclick="clearFields()">✕ Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RISK PANEL -->
+        <div class="risk-panel">
+          <div class="card">
+            <div class="card-title">Live Risk Preview</div>
+            <div class="risk-score-ring">
+              <svg viewBox="0 0 100 100">
+                <circle class="track" cx="50" cy="50" r="40"/>
+                <circle class="fill" id="risk-ring" cx="50" cy="50" r="40" stroke-dasharray="0 251.2" stroke="#16A34A"/>
+              </svg>
+              <div class="risk-score-center">
+                <div class="score-num" id="risk-score-num" style="color:var(--primary)">—</div>
+                <div class="score-lbl">Risk Score</div>
+              </div>
+            </div>
+            <div style="text-align:center;margin-bottom:16px;">
+              <span class="risk-badge low" id="risk-badge">Awaiting Input</span>
+            </div>
+            <div class="risk-row"><span class="rk">💰 Amount Signal</span><span class="rv" id="rk-amount">—</span></div>
+            <div class="risk-meter"><div class="fill" id="rm-amount" style="width:0%;background:var(--primary)"></div></div>
+            <div class="risk-row"><span class="rk">🕐 Time Signal</span><span class="rv" id="rk-time">—</span></div>
+            <div class="risk-meter"><div class="fill" id="rm-time" style="width:0%;background:var(--secondary)"></div></div>
+            <div class="risk-row"><span class="rk">📧 Email Risk</span><span class="rv" id="rk-email">—</span></div>
+            <div class="risk-meter"><div class="fill" id="rm-email" style="width:0%;background:var(--warning)"></div></div>
+            <div class="risk-row"><span class="rk">📱 Device Risk</span><span class="rv" id="rk-device">—</span></div>
+            <div class="risk-meter"><div class="fill" id="rm-device" style="width:0%;background:var(--fraud)"></div></div>
+            <div class="risk-row" style="border-top:2px solid var(--border);margin-top:6px;padding-top:10px;"><span class="rk"><b>Overall Risk</b></span><span class="rv" id="rk-overall" style="color:var(--primary);font-size:1.05rem">—</span></div>
+            <div class="model-scores" id="model-scores" style="display:none;">
+              <div class="model-pill"><div class="mn">XGBoost</div><div class="ms" id="ms-xgb">—</div></div>
+              <div class="model-pill"><div class="mn">LightGBM</div><div class="ms" id="ms-lgb">—</div></div>
+              <div class="model-pill"><div class="mn">Rand Forest</div><div class="ms" id="ms-rf">—</div></div>
+              <div class="model-pill"><div class="mn">Log Reg</div><div class="ms" id="ms-lr">—</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── HISTORY ── -->
+    <div class="page" id="page-history">
+      <div class="page-header">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <div class="page-title">Transaction History</div>
+            <div class="page-sub">All analyzed transactions stored in your session.</div>
+          </div>
+          <button class="btn-secondary" onclick="clearHistory()">🗑 Clear History</button>
+        </div>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden;">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Time</th>
+              <th>Amount</th>
+              <th>Product</th>
+              <th>Card</th>
+              <th>Ensemble Score</th>
+              <th>Verdict</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody">
+            <tr><td colspan="8"><div class="empty-state"><div class="icon">📭</div><p>No transactions analyzed yet. Go to Analyze to get started.</p></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── DASHBOARD ── -->
+    <div class="page" id="page-dashboard">
+      <div class="page-header">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <div class="page-title">Model Dashboard</div>
+            <div class="page-sub">Performance metrics for all 4 models + ensemble from IEEE-CIS training.</div>
+          </div>
+          <button class="btn-secondary" onclick="resetDashboard()">↺ Reset Stats</button>
+        </div>
+      </div>
+
+      <div class="ensemble-card">
+        <div class="label">Ensemble Model — Best Overall</div>
+        <div style="display:flex;align-items:baseline;gap:12px;margin-top:6px;">
+          <div class="big-num">0.935</div>
+          <div style="opacity:.7;font-size:.9rem;">AUC Score</div>
+        </div>
+        <div class="ensemble-metric-grid">
+          <div class="ens-metric"><div class="em-lbl">Recall (Fraud)</div><div class="em-val">0.78</div></div>
+          <div class="ens-metric"><div class="em-lbl">Precision</div><div class="em-val">0.71</div></div>
+          <div class="ens-metric"><div class="em-lbl">F2 Threshold</div><div class="em-val">0.35</div></div>
+          <div class="ens-metric"><div class="em-lbl">Avg Precision</div><div class="em-val">0.74</div></div>
+          <div class="ens-metric"><div class="em-lbl">FPR</div><div class="em-val">0.08</div></div>
+          <div class="ens-metric"><div class="em-lbl">Strategy</div><div class="em-val">Max F2</div></div>
+        </div>
+      </div>
+
+      <div class="dashboard-grid" style="margin-top:20px;">
+        <div class="model-card">
+          <div class="model-card-header">
+            <div class="model-badge xgb">XGB</div>
+            <div><div style="font-weight:700;font-size:.95rem;">XGBoost</div><div style="font-size:.78rem;color:var(--text-muted);">Gradient Boosted Trees</div></div>
+          </div>
+          <div class="auc-bar"><div style="display:flex;justify-content:space-between;font-size:.82rem;"><span style="color:var(--text-muted);">AUC</span><span style="font-family:'DM Mono',monospace;font-weight:600;">0.928</span></div><div class="auc-track"><div class="auc-fill" style="width:92.8%;background:var(--secondary);"></div></div></div>
+          <div style="margin-top:12px;">
+            <div class="metric-row"><span class="metric-name">Recall</span><span class="metric-val">0.74</span></div>
+            <div class="metric-row"><span class="metric-name">Precision</span><span class="metric-val">0.73</span></div>
+            <div class="metric-row"><span class="metric-name">FPR</span><span class="metric-val">0.09</span></div>
+            <div class="metric-row"><span class="metric-name">Avg Precision</span><span class="metric-val">0.71</span></div>
+            <div class="metric-row"><span class="metric-name">Estimators</span><span class="metric-val">500</span></div>
+          </div>
+        </div>
+        <div class="model-card">
+          <div class="model-card-header">
+            <div class="model-badge lgb">LGB</div>
+            <div><div style="font-weight:700;font-size:.95rem;">LightGBM</div><div style="font-size:.78rem;color:var(--text-muted);">Leaf-wise Trees</div></div>
+          </div>
+          <div class="auc-bar"><div style="display:flex;justify-content:space-between;font-size:.82rem;"><span style="color:var(--text-muted);">AUC</span><span style="font-family:'DM Mono',monospace;font-weight:600;">0.931</span></div><div class="auc-track"><div class="auc-fill" style="width:93.1%;background:var(--primary);"></div></div></div>
+          <div style="margin-top:12px;">
+            <div class="metric-row"><span class="metric-name">Recall</span><span class="metric-val">0.76</span></div>
+            <div class="metric-row"><span class="metric-name">Precision</span><span class="metric-val">0.70</span></div>
+            <div class="metric-row"><span class="metric-name">FPR</span><span class="metric-val">0.08</span></div>
+            <div class="metric-row"><span class="metric-name">Avg Precision</span><span class="metric-val">0.72</span></div>
+            <div class="metric-row"><span class="metric-name">Num Leaves</span><span class="metric-val">127</span></div>
+          </div>
+        </div>
+        <div class="model-card">
+          <div class="model-card-header">
+            <div class="model-badge rf">RF</div>
+            <div><div style="font-weight:700;font-size:.95rem;">Random Forest</div><div style="font-size:.78rem;color:var(--text-muted);">Ensemble Decision Trees</div></div>
+          </div>
+          <div class="auc-bar"><div style="display:flex;justify-content:space-between;font-size:.82rem;"><span style="color:var(--text-muted);">AUC</span><span style="font-family:'DM Mono',monospace;font-weight:600;">0.912</span></div><div class="auc-track"><div class="auc-fill" style="width:91.2%;background:#7C3AED;"></div></div></div>
+          <div style="margin-top:12px;">
+            <div class="metric-row"><span class="metric-name">Recall</span><span class="metric-val">0.68</span></div>
+            <div class="metric-row"><span class="metric-name">Precision</span><span class="metric-val">0.75</span></div>
+            <div class="metric-row"><span class="metric-name">FPR</span><span class="metric-val">0.07</span></div>
+            <div class="metric-row"><span class="metric-name">Avg Precision</span><span class="metric-val">0.68</span></div>
+            <div class="metric-row"><span class="metric-name">Estimators</span><span class="metric-val">80</span></div>
+          </div>
+        </div>
+        <div class="model-card">
+          <div class="model-card-header">
+            <div class="model-badge lr">LR</div>
+            <div><div style="font-weight:700;font-size:.95rem;">Logistic Regression</div><div style="font-size:.78rem;color:var(--text-muted);">Calibrated Linear</div></div>
+          </div>
+          <div class="auc-bar"><div style="display:flex;justify-content:space-between;font-size:.82rem;"><span style="color:var(--text-muted);">AUC</span><span style="font-family:'DM Mono',monospace;font-weight:600;">0.884</span></div><div class="auc-track"><div class="auc-fill" style="width:88.4%;background:var(--warning);"></div></div></div>
+          <div style="margin-top:12px;">
+            <div class="metric-row"><span class="metric-name">Recall</span><span class="metric-val">0.63</span></div>
+            <div class="metric-row"><span class="metric-name">Precision</span><span class="metric-val">0.68</span></div>
+            <div class="metric-row"><span class="metric-name">FPR</span><span class="metric-val">0.11</span></div>
+            <div class="metric-row"><span class="metric-name">Avg Precision</span><span class="metric-val">0.61</span></div>
+            <div class="metric-row"><span class="metric-name">Calibrated</span><span class="metric-val">Yes</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Session stats -->
+      <div class="card" style="margin-top:20px;">
+        <div class="card-title">Session Statistics</div>
+        <div class="stat-grid" style="margin-bottom:0;">
+          <div class="stat-tile green"><div class="label">Analyzed</div><div class="value" id="dash-total" style="font-size:1.5rem;">0</div></div>
+          <div class="stat-tile red"><div class="label">Fraud Flagged</div><div class="value" id="dash-fraud" style="font-size:1.5rem;">0</div></div>
+          <div class="stat-tile blue"><div class="label">Fraud Rate</div><div class="value" id="dash-rate" style="font-size:1.5rem;">0%</div></div>
+          <div class="stat-tile orange"><div class="label">Avg Risk Score</div><div class="value" id="dash-avg" style="font-size:1.5rem;">—</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── EXPLAIN ── -->
+    <div class="page" id="page-explain">
+      <div class="page-header">
+        <div class="page-title">Model Explanation</div>
+        <div class="page-sub">Feature-level threat contribution for the last analyzed transaction.</div>
+      </div>
+      <div class="explain-intro">
+        <div class="icon">🧠</div>
+        <div>
+          <strong>How does the model decide?</strong>
+          <p>Each input feature contributes a positive or negative push to the final fraud probability. The bars below show estimated threat contribution based on known feature importance patterns from the IEEE-CIS dataset training.</p>
+        </div>
+      </div>
+      <div class="card" id="explain-card">
+        <div class="card-title">Feature Threat Contributions — Last Transaction</div>
+        <div id="explain-content">
+          <div class="empty-state"><div class="icon">🔍</div><p>Analyze a transaction first to see the feature breakdown.</p></div>
+        </div>
+      </div>
+      <div class="explain-note" id="explain-note" style="display:none;">
+        <strong>📖 How to read this:</strong> Red bars (▲) push the score toward fraud; green bars (▽) push toward legitimate. The model saw 150 top-selected features; the most important are shown here. The ensemble combines XGBoost, LightGBM, Random Forest & Logistic Regression using AUC-weighted voting.
+      </div>
+    </div>
+
+    <!-- ── MODEL COMPARE ── -->
+    <div class="page" id="page-compare">
+      <div class="page-header">
+        <div class="page-title">Model Comparison</div>
+        <div class="page-sub">Side-by-side metrics for all 4 models and the AUC-weighted ensemble.</div>
+      </div>
+      <div class="compare-grid">
+        <div class="compare-col">
+          <div class="compare-col-header">
+            <div class="model-name" style="color:var(--secondary);">XGBoost</div>
+            <div class="model-auc" style="color:var(--secondary);">0.928</div>
+          </div>
+          <div class="compare-col-body">
+            <div class="compare-metric"><div class="cm-name">Recall</div><div class="cm-val">0.740</div><div class="cm-bar"><div class="cm-bar-fill" style="width:74%;background:var(--secondary);"></div></div></div>
+            <div class="compare-metric"><div class="cm-name">Precision</div><div class="cm-val">0.730</div><div class="cm-bar"><div class="cm-bar-fill" style="width:73%;background:var(--secondary);"></div></div></div>
+            <div class="compare-metric"><div class="cm-name">Avg Precision</div><div class="cm-val">0.710</div><div class="cm-bar"><div class="cm-bar-fill" style="width:71%;background:var(--secondary);"></div></div></div>
+            <div class="compare-metric"><div class="cm-name">FPR</div><div class="cm-val">0.090</div><div class="cm-bar"><div class="cm-bar-fill" style="width:9%;background:var(--fraud);"></div></div></div>
+          </div>
+        </div>
+        <div class="compare-col">
+          <div class="compare-col-header">
+            <div class="model-name" style="color:var(--primary);">LightGBM</div>
+            <div class="model-auc" style="color:var(--primary);">0.931</div>
+          </div>
+          <div class="compare-col-body">
+            <div class="compare-metric"><div class="cm-name">Recall</div><div class="cm-val">0.760</div><div class="cm-bar"><div class="cm-bar-fill" style="width:76%;background:var(--primary);"></div></div></div>
+            <div class="compare-metric"><div class="cm-name">Precision</div><div class="cm-val">0.700</div><div class="cm-bar"><div class="cm-bar-fill" style="width:70%;background:var(--primary);"></div></div></div>
+            <div class="compare-metric"><div class="cm-name">Avg Precision</div><div class="cm-val">0.720</div><div class="cm-bar"><div class="cm-bar-fill" style="width:72%;background:var(--primary);"></div></div></div>
+            <div class="compare-metric"><div class="cm-name">FPR</div><div class="cm-val">0.080</div><div class="cm-bar"><div class="cm-bar-fill" style="width:8%;background:var(--fraud);"></div></div></div>
+          </div>
+        </div>
+        <div class="compare-col">
+          <div class="compare-col-header">
+            <div class="model-name" style="color:#7C3AED;">Random Forest</div>
+            <div class="model-auc" style="color:#7C3AED;">0.912</div>
+          </div>
+          <div class="compare-col-body">
+            <div class="compare-metric"><div class="cm-name">Recall</div><div class="cm-val">0.680</div><div class="cm-bar"><div class="cm-bar-fill" style="width:68%;background:#7C3AED;"></div></div></div>
+            <div class="compare-metric"><div class="cm-name">Precision</div><div class="cm-val">0.750</div><div class="cm-bar"><div class="cm-bar-fill" style="width:75%;background:#7C3AED;"></div></div></div>
+            <div class="compare-metric"><div class="cm-name">Avg Precision</div><div class="cm-val">0.680</div><div class="cm-bar"><div class="cm-bar-fill" style="width:68%;background:#7C3AED;"></div></div></div>
+            <div class="compare-metric"><div class="cm-name">FPR</div><div class="cm-val">0.070</div><div class="cm-bar"><div class="cm-bar-fill" style="width:7%;background:var(--fraud);"></div></div></div>
+          </div>
+        </div>
+        <div class="compare-col">
+          <div class="compare-col-header">
+            <div class="model-name" style="color:var(--warning);">Logistic Reg.</div>
+            <div class="model-auc" style="color:var(--warning);">0.884</div>
+          </div>
+          <div class="compare-col-body">
+            <div class="compare-metric"><div class="cm-name">Recall</div><div class="cm-val">0.630</div><div class="cm-bar"><div class="cm-bar-fill" style="width:63%;background:var(--warning);"></div></div></div>
+            <div class="compare-metric"><div class="cm-name">Precision</div><div class="cm-val">0.680</div><div class="cm-bar"><div class="cm-bar-fill" style="width:68%;background:var(--warning);"></div></div></div>
+            <div class="compare-metric"><div class="cm-name">Avg Precision</div><div class="cm-val">0.610</div><div class="cm-bar"><div class="cm-bar-fill" style="width:61%;background:var(--warning);"></div></div></div>
+            <div class="compare-metric"><div class="cm-name">FPR</div><div class="cm-val">0.110</div><div class="cm-bar"><div class="cm-bar-fill" style="width:11%;background:var(--fraud);"></div></div></div>
+          </div>
+        </div>
+        <div class="compare-col ensemble-col">
+          <div class="compare-col-header" style="background:linear-gradient(135deg,#f0fdf4,#dbeafe);">
+            <div class="model-name" style="color:var(--primary);">Ensemble <span class="winner-badge">BEST</span></div>
+            <div class="model-auc" style="color:var(--primary);">0.935</div>
+          </div>
+          <div class="compare-col-body">
+            <div class="compare-metric"><div class="cm-name">Recall</div><div class="cm-val" style="color:var(--primary);">0.780</div><div class="cm-bar"><div class="cm-bar-fill" style="width:78%;background:var(--primary);"></div></div></div>
+            <div class="compare-metric"><div class="cm-name">Precision</div><div class="cm-val" style="color:var(--primary);">0.710</div><div class="cm-bar"><div class="cm-bar-fill" style="width:71%;background:var(--primary);"></div></div></div>
+            <div class="compare-metric"><div class="cm-name">Avg Precision</div><div class="cm-val" style="color:var(--primary);">0.740</div><div class="cm-bar"><div class="cm-bar-fill" style="width:74%;background:var(--primary);"></div></div></div>
+            <div class="compare-metric"><div class="cm-name">FPR</div><div class="cm-val">0.080</div><div class="cm-bar"><div class="cm-bar-fill" style="width:8%;background:var(--fraud);"></div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comparison summary table -->
+      <div class="card" style="margin-top:0;">
+        <div class="card-title">Threshold Analysis — F2 Score Optimisation</div>
+        <table class="history-table">
+          <thead><tr><th>Threshold</th><th>Precision</th><th>Recall</th><th>F1</th><th>F2 Score</th><th>Note</th></tr></thead>
+          <tbody>
+            <tr><td><code>0.20</code></td><td>0.42</td><td>0.91</td><td>0.57</td><td>0.73</td><td style="color:var(--text-muted);">High recall, low precision</td></tr>
+            <tr><td><code>0.25</code></td><td>0.53</td><td>0.87</td><td>0.66</td><td>0.78</td><td></td></tr>
+            <tr><td><code>0.30</code></td><td>0.63</td><td>0.82</td><td>0.71</td><td>0.78</td><td></td></tr>
+            <tr style="background:var(--primary-light);"><td><b><code>0.35</code></b></td><td><b>0.71</b></td><td><b>0.78</b></td><td><b>0.74</b></td><td><b style="color:var(--primary);">0.77</b></td><td><span class="badge safe-tag">✓ Selected</span></td></tr>
+            <tr><td><code>0.40</code></td><td>0.76</td><td>0.70</td><td>0.73</td><td>0.71</td><td></td></tr>
+            <tr><td><code>0.50</code></td><td>0.82</td><td>0.58</td><td>0.68</td><td>0.62</td><td style="color:var(--text-muted);">Low recall</td></tr>
+            <tr><td><code>0.60</code></td><td>0.88</td><td>0.44</td><td>0.59</td><td>0.49</td><td style="color:var(--fraud);">Too conservative</td></tr>
+          </tbody>
+        </table>
+        <div class="explain-note" style="margin-top:16px;">
+          F2 score weights recall twice as heavily as precision — critical for fraud detection where missing a fraud (false negative) is far more costly than a false alarm (false positive). The ensemble uses AUC-weighted voting: LightGBM (0.931) and XGBoost (0.928) carry the most weight.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ═══════════════ DATA ═══════════════
+let lastResult = null;
+
+function getUsers(){try{return JSON.parse(localStorage.getItem('fs_users')||'{}');}catch{return {};}}
+function saveUsers(u){localStorage.setItem('fs_users',JSON.stringify(u));}
+function getHistory(){try{return JSON.parse(localStorage.getItem('fs_history')||'[]');}catch{return [];}}
+function saveHistory(h){localStorage.setItem('fs_history',JSON.stringify(h));}
+function getCurrentUser(){return localStorage.getItem('fs_current_user');}
+
+// ═══════════════ AUTH ═══════════════
+function switchTab(t){
+  document.getElementById('tab-signin').classList.toggle('active',t==='signin');
+  document.getElementById('tab-register').classList.toggle('active',t==='register');
+  document.getElementById('form-signin').style.display=t==='signin'?'block':'none';
+  document.getElementById('form-register').style.display=t==='register'?'block':'none';
+  clearAuthMessages();
+}
+function clearAuthMessages(){
+  document.getElementById('auth-error').className='auth-err';
+  document.getElementById('auth-success').className='auth-success';
+}
+function showAuthError(msg){
+  const el=document.getElementById('auth-error');
+  el.textContent=msg;el.className='auth-err show';
+}
+function showAuthSuccess(msg){
+  const el=document.getElementById('auth-success');
+  el.textContent=msg;el.className='auth-success show';
+}
+function togglePw(id,el){
+  const inp=document.getElementById(id);
+  if(inp.type==='password'){inp.type='text';el.textContent='Hide';}
+  else{inp.type='password';el.textContent='Show';}
+}
+function doSignIn(){
+  clearAuthMessages();
+  const email=document.getElementById('si-email').value.trim().toLowerCase();
+  const pw=document.getElementById('si-password').value;
+  if(!email||!pw){showAuthError('Please fill in all fields.');return;}
+  const users=getUsers();
+  if(!users[email]){showAuthError('No account found. Please register first.');return;}
+  if(users[email].pw!==btoa(pw)){showAuthError('Incorrect password. Please try again.');return;}
+  loginSuccess(email,users[email].name);
+}
+function doRegister(){
+  clearAuthMessages();
+  const name=document.getElementById('reg-name').value.trim();
+  const email=document.getElementById('reg-email').value.trim().toLowerCase();
+  const pw=document.getElementById('reg-password').value;
+  if(!name||!email||!pw){showAuthError('Please fill in all fields.');return;}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){showAuthError('Please enter a valid email address.');return;}
+  if(pw.length<6){showAuthError('Password must be at least 6 characters.');return;}
+  const users=getUsers();
+  if(users[email]){showAuthError('An account with this email already exists.');return;}
+  users[email]={name,pw:btoa(pw)};
+  saveUsers(users);
+  showAuthSuccess('Account created! Signing you in...');
+  setTimeout(()=>loginSuccess(email,name),800);
+}
+function loginSuccess(email,name){
+  localStorage.setItem('fs_current_user',email);
+  localStorage.setItem('fs_current_name',name);
+  document.getElementById('auth-screen').style.display='none';
+  document.getElementById('app').classList.add('visible');
+  document.getElementById('user-name-top').textContent=name.split(' ')[0];
+  document.getElementById('user-avatar').textContent=name.charAt(0).toUpperCase();
+  updateHomeStats();
+  updateDashboard();
+  renderHistory();
+}
+function doLogout(){
+  localStorage.removeItem('fs_current_user');
+  localStorage.removeItem('fs_current_name');
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('auth-screen').style.display='flex';
+  document.getElementById('si-email').value='';
+  document.getElementById('si-password').value='';
+  clearAuthMessages();
+  switchTab('signin');
+}
+
+// Auto-login
+window.addEventListener('DOMContentLoaded',()=>{
+  const u=getCurrentUser();
+  if(u){
+    const name=localStorage.getItem('fs_current_name')||u;
+    loginSuccess(u,name);
+  }
+});
+
+// ═══════════════ NAV ═══════════════
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  const navMap={home:'🏠 Home',analyze:'🔍 Analyze',history:'📋 History',dashboard:'📊 Dashboard',explain:'🧠 Explain',compare:'⚖️ Model Compare'};
+  document.querySelectorAll('.nav-item').forEach(n=>{if(n.textContent.trim()===navMap[id])n.classList.add('active');});
+  if(id==='history')renderHistory();
+  if(id==='dashboard')updateDashboard();
+  if(id==='home')updateHomeStats();
+}
+
+// ═══════════════ TOAST ═══════════════
+function toast(msg,type='info'){
+  const tc=document.getElementById('toast-container');
+  const el=document.createElement('div');
+  el.className=`toast ${type}`;
+  const icons={success:'✅',error:'❌',info:'ℹ️'};
+  el.innerHTML=`<span>${icons[type]||'ℹ️'}</span><span>${msg}</span>`;
+  tc.appendChild(el);
+  setTimeout(()=>el.remove(),3500);
+}
+
+// ═══════════════ ML API CONFIG ═══════════════
+// Change this if your Flask server runs on a different port
+const API_BASE = 'http://localhost:5000';
+const RISKY_EMAILS = ['anonymous.com','protonmail.com','guerrillamail.com','mailnull.com'];
+
+function getSignalLabel(v){
+  if(v>=0.25)return'🔴 High';
+  if(v>=0.12)return'🟡 Med';
+  return'🟢 Low';
+}
+function getRiskColor(v){
+  if(v>=0.44)return'var(--fraud)';
+  if(v>=0.25)return'var(--warning)';
+  return'var(--primary)';
+}
+
+// ═══════════════ ANALYZE — calls REAL ML backend ═══════════════
+async function runAnalysis(){
+  const btn=document.getElementById('analyze-btn');
+  const spin=document.getElementById('analyze-spinner');
+  const txt=document.getElementById('analyze-btn-text');
+
+  const amount = parseFloat(document.getElementById('f-amount').value)||0;
+  const hour   = parseInt(document.getElementById('f-hour').value)||12;
+  const dow    = parseInt(document.getElementById('f-dow').value)||0;
+  const pemail = document.getElementById('f-pemail').value.trim().toLowerCase();
+  const remail = document.getElementById('f-remail').value.trim().toLowerCase();
+
+  if(!document.getElementById('f-amount').value || !document.getElementById('f-hour').value){
+    toast('Please fill in at least Amount and Hour.','error');return;
+  }
+
+  btn.disabled=true;spin.classList.add('show');txt.textContent='Running ML Models...';
+
+  // Build payload — mirrors app.py / build_features()
+  const payload = {
+    TransactionAmt  : amount,
+    hour            : hour,
+    day_of_week     : dow,
+    ProductCD       : document.getElementById('f-product').value,
+    card4           : document.getElementById('f-card4').value,
+    card6           : document.getElementById('f-card6').value,
+    card1           : parseFloat(document.getElementById('f-cardcount').value)||0,
+    addr1           : parseFloat(document.getElementById('f-addr1').value)||0,
+    addr2           : parseFloat(document.getElementById('f-addr2').value)||0,
+    P_emaildomain   : pemail||'gmail.com',
+    R_emaildomain   : remail||'gmail.com',
+    id_missing_count: parseInt(document.getElementById('f-idmissing').value)||0,
+    card_combo_freq : parseInt(document.getElementById('f-cardfreq').value)||5,
+    DeviceType      : document.getElementById('f-devtype').value,
+    id_15           : document.getElementById('f-country').value==='found'?'Found':
+                      document.getElementById('f-country').value==='new'?'New':'Not Found',
+    DeviceInfo      : document.getElementById('f-devtype').value!=='unknown'?'desktop':'',
+  };
+
+  let res;
+  try {
+    const resp = await fetch(`${API_BASE}/predict`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    if(!resp.ok){
+      const err = await resp.json().catch(()=>({error:'Server error'}));
+      throw new Error(err.error||`HTTP ${resp.status}`);
+    }
+    const data = await resp.json();
+
+    // Map API response to the format the rest of the UI expects
+    const ens = data.ensemble;
+    res = {
+      xgb      : data.xgb,
+      lgb      : data.lgb,
+      rf       : data.rf,
+      lr       : data.lr,
+      ensemble : ens,
+      is_fraud : data.is_fraud,
+      threshold: data.threshold,
+      // Derive signal strengths from raw features for the meters
+      amtSignal   : Math.min(1, amount>1000?0.35:amount>500?0.25:amount>200?0.15:amount<10?0.10:0.05),
+      timeSignal  : Math.min(1, (hour>=22||hour<=5)?0.35:(dow>=5?0.15:0.05)),
+      emailSignal : Math.min(1, (RISKY_EMAILS.includes(pemail)?0.40:0)+(RISKY_EMAILS.includes(remail)?0.25:0)+(pemail&&remail&&pemail!==remail?0.15:0)),
+      deviceSignal: Math.min(1, payload.DeviceType==='unknown'?0.30:payload.DeviceType==='mobile'?0.10:0.03),
+      signals: {
+        amt  : Math.min(1, amount>1000?0.35:amount>500?0.25:0.05),
+        time : Math.min(1, (hour>=22||hour<=5)?0.35:0.05),
+        email: Math.min(1, (RISKY_EMAILS.includes(pemail)?0.40:0)+(pemail!==remail&&pemail&&remail?0.15:0)),
+        device: Math.min(1, payload.DeviceType==='unknown'?0.30:0.05),
+        id   : Math.min(1, (parseInt(document.getElementById('f-idmissing').value)||0)*0.03),
+        prod : {C:0.20,H:0.12,W:0.05,S:0.08,R:0.06}[payload.ProductCD]||0.05
+      }
+    };
+
+  } catch(err) {
+    btn.disabled=false; spin.classList.remove('show'); txt.textContent='🔍 Analyse Transaction';
+    toast('⚠️ Backend error: '+err.message+'. Is app.py running?','error');
+    console.error(err);
+    return;
+  }
+
+  const d = {
+    amount  : document.getElementById('f-amount').value,
+    hour    : document.getElementById('f-hour').value,
+    dow     : document.getElementById('f-dow').value,
+    product : document.getElementById('f-product').value,
+    card4   : document.getElementById('f-card4').value,
+    card6   : document.getElementById('f-card6').value,
+    pemail, remail,
+    addrmatch: document.getElementById('f-addrmatch').value,
+    idmissing: document.getElementById('f-idmissing').value,
+    cardfreq : document.getElementById('f-cardfreq').value,
+    devtype  : document.getElementById('f-devtype').value,
+    country  : document.getElementById('f-country').value,
+  };
+
+  lastResult={...d,...res, isFraud: res.is_fraud, timestamp:new Date().toISOString()};
+
+  // Update risk ring
+  const ens=res.ensemble;
+  const circ=251.2;
+  const dash=(ens*circ).toFixed(1);
+  const col=getRiskColor(ens);
+  document.getElementById('risk-ring').setAttribute('stroke-dasharray',`${dash} ${circ}`);
+  document.getElementById('risk-ring').setAttribute('stroke',col);
+  document.getElementById('risk-score-num').textContent=(ens*100).toFixed(1)+'%';
+  document.getElementById('risk-score-num').style.color=col;
+
+  // Badge (use actual threshold from model)
+  const thr = res.threshold||0.44;
+  const badge=document.getElementById('risk-badge');
+  if(res.is_fraud){badge.className='risk-badge high';badge.textContent='HIGH RISK — FRAUD';}
+  else if(ens>=thr*0.6){badge.className='risk-badge medium';badge.textContent='MEDIUM RISK';}
+  else{badge.className='risk-badge low';badge.textContent='LOW RISK — SAFE';}
+
+  // Signal meters
+  document.getElementById('rk-amount').textContent=getSignalLabel(res.amtSignal);
+  document.getElementById('rm-amount').style.width=(res.amtSignal*100)+'%';
+  document.getElementById('rm-amount').style.background=res.amtSignal>=0.25?'var(--fraud)':res.amtSignal>=0.12?'var(--warning)':'var(--primary)';
+  document.getElementById('rk-time').textContent=getSignalLabel(res.timeSignal);
+  document.getElementById('rm-time').style.width=(res.timeSignal*100)+'%';
+  document.getElementById('rm-time').style.background=res.timeSignal>=0.25?'var(--fraud)':res.timeSignal>=0.12?'var(--warning)':'var(--secondary)';
+  document.getElementById('rk-email').textContent=getSignalLabel(res.emailSignal);
+  document.getElementById('rm-email').style.width=(res.emailSignal*100)+'%';
+  document.getElementById('rm-email').style.background=res.emailSignal>=0.25?'var(--fraud)':res.emailSignal>=0.12?'var(--warning)':'var(--warning)';
+  document.getElementById('rk-device').textContent=getSignalLabel(res.deviceSignal);
+  document.getElementById('rm-device').style.width=(res.deviceSignal*100)+'%';
+  document.getElementById('rm-device').style.background=res.deviceSignal>=0.25?'var(--fraud)':res.deviceSignal>=0.12?'var(--warning)':'var(--primary)';
+  document.getElementById('rk-overall').textContent=(ens*100).toFixed(1)+'%';
+  document.getElementById('rk-overall').style.color=col;
+
+  // Per-model scores
+  document.getElementById('model-scores').style.display='grid';
+  document.getElementById('ms-xgb').textContent=(res.xgb*100).toFixed(1)+'%';
+  document.getElementById('ms-lgb').textContent=(res.lgb*100).toFixed(1)+'%';
+  document.getElementById('ms-rf').textContent=(res.rf*100).toFixed(1)+'%';
+  document.getElementById('ms-lr').textContent=(res.lr*100).toFixed(1)+'%';
+
+  // Result banner
+  const banner=document.getElementById('result-banner');
+  const icon=document.getElementById('result-icon');
+  banner.className='result-banner show '+(res.is_fraud?'fraud':'safe');
+  icon.textContent=res.is_fraud?'⚠':'✓';
+  document.getElementById('result-title').textContent=res.is_fraud?'⚠ Fraud Detected — Transaction Flagged':'✅ Transaction Appears Legitimate';
+  document.getElementById('result-desc').textContent=`Ensemble score: ${(ens*100).toFixed(2)}% | Threshold: ${(thr*100).toFixed(0)}% | ${res.is_fraud?'BLOCKED':'APPROVED'} | Real ML Prediction`;
+
+  // Save to history
+  const hist=getHistory();
+  hist.unshift(lastResult);
+  if(hist.length>200)hist.length=200;
+  saveHistory(hist);
+
+  buildExplain(d,res);
+  updateHomeStats();
+
+  btn.disabled=false;spin.classList.remove('show');txt.textContent='🔍 Analyse Transaction';
+  toast(res.is_fraud?'🚨 Fraud flagged! Score: '+(ens*100).toFixed(1)+'%':'✅ Transaction safe. Score: '+(ens*100).toFixed(1)+'%',res.is_fraud?'error':'success');
+}
+
+
+function clearFields(){
+  ['f-amount','f-hour','f-addr1','f-addr2','f-pemail','f-remail','f-idmissing','f-cardcount','f-cardfreq'].forEach(id=>{
+    document.getElementById(id).value='';
+  });
+  document.getElementById('f-idmissing').value='0';
+  document.getElementById('f-cardfreq').value='5';
+  document.getElementById('result-banner').className='result-banner';
+  document.getElementById('risk-ring').setAttribute('stroke-dasharray','0 251.2');
+  document.getElementById('risk-score-num').textContent='—';
+  document.getElementById('risk-badge').className='risk-badge low';
+  document.getElementById('risk-badge').textContent='Awaiting Input';
+  document.getElementById('model-scores').style.display='none';
+  ['rk-amount','rk-time','rk-email','rk-device','rk-overall'].forEach(id=>document.getElementById(id).textContent='—');
+  ['rm-amount','rm-time','rm-email','rm-device'].forEach(id=>document.getElementById(id).style.width='0%');
+  toast('Fields cleared.','info');
+}
+
+// ═══════════════ EXPLAIN ═══════════════
+function buildExplain(d,res){
+  const features=[
+    {name:'Transaction Amount',pct:Math.round(res.signals.amt*100*2.5),dir:res.signals.amt>0.12?1:0,note:'High amounts zscore from card mean'},
+    {name:'Purchase Hour',pct:Math.round(res.signals.time*100*1.8),dir:res.signals.time>0.10?1:0,note:'Night hours (22–5) are high-risk'},
+    {name:'Day of Week',pct:parseInt(d.dow)>=5?18:6,dir:parseInt(d.dow)>=5?1:0,note:'Weekend transactions elevated'},
+    {name:'Purchase Email Domain',pct:RISKY_EMAILS.includes(d.pemail)?45:Math.round(res.signals.email*60),dir:res.signals.email>0.10?1:0,note:'Anonymous/disposable emails flagged'},
+    {name:'Email Domain Match',pct:d.pemail&&d.remail&&d.pemail!==d.remail?22:5,dir:d.pemail&&d.remail&&d.pemail!==d.remail?1:0,note:'P vs R email domain comparison'},
+    {name:'Address Match',pct:parseInt(d.addrmatch)===0?28:8,dir:parseInt(d.addrmatch)===0?1:0,note:'Billing vs shipping address'},
+    {name:'Device Type',pct:d.devtype==='unknown'?32:d.devtype==='mobile'?12:5,dir:d.devtype==='unknown'?1:0,note:'Unknown devices are suspicious'},
+    {name:'Country (id_15)',pct:d.country==='not found'?38:d.country==='new'?20:5,dir:d.country!=='found'?1:0,note:'Not-found countries highly suspicious'},
+    {name:'Missing Identity Fields',pct:Math.min(40,parseInt(d.idmissing||0)*3),dir:parseInt(d.idmissing||0)>5?1:0,note:'id_01..id_38 null count'},
+    {name:'Card Combo Frequency',pct:parseInt(d.cardfreq||5)<=2?28:5,dir:parseInt(d.cardfreq||5)<=2?1:0,note:'New card combos (≤2 txns) are risky'},
+    {name:'Product Category',pct:d.product==='C'?25:d.product==='H'?15:6,dir:d.product==='C'||d.product==='H'?1:0,note:'Cash (C) and services (H) riskier'},
+    {name:'Card Category',pct:d.card6==='charge card'?18:d.card6==='credit'?10:4,dir:d.card6==='charge card'?1:0,note:'Charge cards show higher fraud rate'},
+  ];
+  features.sort((a,b)=>b.pct-a.pct);
+  const max=Math.max(...features.map(f=>f.pct),1);
+
+  const container=document.getElementById('explain-content');
+  container.innerHTML=features.map(f=>`
+    <div class="feature-bar-row">
+      <div class="feat-name" title="${f.note}">${f.name}</div>
+      <div class="feat-direction">${f.dir?'<span style="color:var(--fraud)">▲</span>':'<span style="color:var(--primary)">▽</span>'}</div>
+      <div class="feat-bar"><div class="fb-fill" style="width:${Math.round((f.pct/max)*100)}%;background:${f.dir?'var(--fraud)':'var(--primary)'};"></div></div>
+      <div class="feat-pct" style="color:${f.dir?'var(--fraud)':'var(--primary)'}">${f.pct}%</div>
+    </div>
+  `).join('');
+  document.getElementById('explain-note').style.display='block';
+}
+
+// ═══════════════ HISTORY ═══════════════
+function renderHistory(){
+  const hist=getHistory();
+  const tbody=document.getElementById('history-tbody');
+  if(!hist.length){
+    tbody.innerHTML='<tr><td colspan="8"><div class="empty-state"><div class="icon">📭</div><p>No transactions analyzed yet.</p></div></td></tr>';
+    return;
+  }
+  tbody.innerHTML=hist.map((h,i)=>{
+    const ens=h.ensemble||0;
+    const pct=(ens*100).toFixed(1);
+    const isFraud=h.isFraud;
+    const col=ens>=0.35?'var(--fraud)':ens>=0.20?'var(--warning)':'var(--primary)';
+    const dt=new Date(h.timestamp);
+    const tm=dt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' '+dt.toLocaleDateString([],{month:'short',day:'numeric'});
+    return`<tr>
+      <td style="color:var(--text-muted);font-family:'DM Mono',monospace;font-size:.8rem;">#${hist.length-i}</td>
+      <td style="font-size:.83rem;color:var(--text-muted);">${tm}</td>
+      <td style="font-weight:600;">$${parseFloat(h.amount||0).toFixed(2)}</td>
+      <td>${h.product||'—'}</td>
+      <td style="font-size:.83rem;">${(h.card4||'').charAt(0).toUpperCase()+(h.card4||'').slice(1)}</td>
+      <td>
+        <div class="score-bar">
+          <div class="bar"><div class="bar-fill" style="width:${pct}%;background:${col};"></div></div>
+          <span style="font-family:'DM Mono',monospace;font-size:.83rem;font-weight:600;color:${col};">${pct}%</span>
+        </div>
+      </td>
+      <td><span class="badge ${isFraud?'fraud-tag':ens>=0.20?'warn-tag':'safe-tag'}">${isFraud?'⚠ Fraud':ens>=0.20?'⚡ Warn':'✓ Safe'}</span></td>
+      <td><button onclick="reloadFromHistory(${i})" style="padding:4px 10px;font-size:.78rem;border:1.5px solid var(--border);border-radius:6px;cursor:pointer;background:white;font-family:'DM Sans',sans-serif;">View</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function reloadFromHistory(idx){
+  const h=getHistory()[idx];
+  if(!h)return;
+  showPage('analyze');
+  if(h.amount)document.getElementById('f-amount').value=h.amount;
+  if(h.hour)document.getElementById('f-hour').value=h.hour;
+  if(h.pemail)document.getElementById('f-pemail').value=h.pemail;
+  if(h.remail)document.getElementById('f-remail').value=h.remail;
+  toast('Transaction loaded from history.','info');
+}
+function clearHistory(){
+  if(!confirm('Clear all transaction history?'))return;
+  saveHistory([]);renderHistory();updateHomeStats();updateDashboard();
+  toast('History cleared.','info');
+}
+
+// ═══════════════ DASHBOARD ═══════════════
+function updateDashboard(){
+  const hist=getHistory();
+  const total=hist.length;
+  const fraudCount=hist.filter(h=>h.isFraud).length;
+  const rate=total?((fraudCount/total)*100).toFixed(1)+'%':'0%';
+  const avg=total?(hist.reduce((s,h)=>s+(h.ensemble||0),0)/total*100).toFixed(1)+'%':'—';
+  document.getElementById('dash-total').textContent=total;
+  document.getElementById('dash-fraud').textContent=fraudCount;
+  document.getElementById('dash-rate').textContent=rate;
+  document.getElementById('dash-avg').textContent=avg;
+}
+function resetDashboard(){
+  if(!confirm('Reset session statistics?'))return;
+  clearHistory();updateDashboard();toast('Dashboard reset.','info');
+}
+function updateHomeStats(){
+  const hist=getHistory();
+  document.getElementById('hs-total').textContent=hist.length;
+  document.getElementById('hs-fraud').textContent=hist.filter(h=>h.isFraud).length;
+}
+
+// ═══════════════ PDF EXPORT ═══════════════
+function exportPDF(){
+  if(!lastResult){toast('No result to export.','error');return;}
+  try{
+    const {jsPDF}=window.jspdf;
+    const doc=new jsPDF();
+    const r=lastResult;
+    const ens=(r.ensemble||0)*100;
+    const isFraud=r.isFraud;
+
+    // Header
+    doc.setFillColor(isFraud?220:22,isFraud?38:163,isFraud?38:74);
+    doc.rect(0,0,210,28,'F');
+    doc.setTextColor(255,255,255);
+    doc.setFontSize(18);doc.setFont('helvetica','bold');
+    doc.text('FraudShield — Transaction Analysis Report',14,12);
+    doc.setFontSize(10);doc.setFont('helvetica','normal');
+    doc.text(`Generated: ${new Date().toLocaleString()}`,14,20);
+
+    // Verdict
+    doc.setTextColor(isFraud?220:22,isFraud?38:163,isFraud?38:74);
+    doc.setFontSize(16);doc.setFont('helvetica','bold');
+    doc.text(isFraud?'VERDICT: FRAUD DETECTED':'VERDICT: TRANSACTION SAFE',14,40);
+
+    // Ensemble score
+    doc.setTextColor(80,80,80);
+    doc.setFontSize(11);doc.setFont('helvetica','normal');
+    doc.text(`Ensemble Risk Score: ${ens.toFixed(2)}%  |  Threshold: 35%`,14,50);
+    doc.text(`Status: ${isFraud?'BLOCKED':'APPROVED'}`,14,58);
+
+    // Model scores
+    doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(30,30,30);
+    doc.text('Model Scores',14,72);
+    doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(80,80,80);
+    doc.text(`XGBoost:          ${((r.xgb||0)*100).toFixed(2)}%`,20,82);
+    doc.text(`LightGBM:         ${((r.lgb||0)*100).toFixed(2)}%`,20,90);
+    doc.text(`Random Forest:    ${((r.rf||0)*100).toFixed(2)}%`,20,98);
+    doc.text(`Logistic Reg:     ${((r.lr||0)*100).toFixed(2)}%`,20,106);
+    doc.text(`Ensemble (AUC-W): ${ens.toFixed(2)}%`,20,114);
+
+    // Transaction details
+    doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(30,30,30);
+    doc.text('Transaction Details',14,128);
+    doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(80,80,80);
+    const dd=[
+      [`Amount`,`$${parseFloat(r.amount||0).toFixed(2)}`],
+      [`Purchase Hour`,`${r.hour||'—'}`],
+      [`Day of Week`,['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][parseInt(r.dow||0)]],
+      [`Product Category`,r.product||'—'],
+      [`Card Network`,r.card4||'—'],
+      [`Card Type`,r.card6||'—'],
+      [`Device Type`,r.devtype||'—'],
+      [`Country Status`,r.country||'—'],
+      [`Purchase Email`,r.pemail||'—'],
+      [`Recipient Email`,r.remail||'—'],
+      [`Address Match`,parseInt(r.addrmatch)?'Yes':'No'],
+      [`Missing ID Fields`,r.idmissing||'0'],
+    ];
+    dd.forEach(([k,v],i)=>{
+      doc.text(`${k}:`,20,138+i*7);
+      doc.text(v,80,138+i*7);
+    });
+
+    // Risk signals
+    doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(30,30,30);
+    doc.text('Risk Signal Breakdown',14,228);
+    doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(80,80,80);
+    doc.text(`Amount Signal:  ${((r.signals?.amt||0)*100).toFixed(0)}%`,20,238);
+    doc.text(`Time Signal:    ${((r.signals?.time||0)*100).toFixed(0)}%`,20,246);
+    doc.text(`Email Signal:   ${((r.signals?.email||0)*100).toFixed(0)}%`,20,254);
+    doc.text(`Device Signal:  ${((r.signals?.device||0)*100).toFixed(0)}%`,20,262);
+
+    // Footer
+    doc.setFontSize(8);doc.setTextColor(160,160,160);
+    doc.text('FraudShield — IEEE-CIS Fraud Detection Engine v2 | XGBoost + LightGBM + RandomForest + LogisticRegression',14,285);
+
+    doc.save(`fraudshield_report_${Date.now()}.pdf`);
+    toast('PDF exported successfully!','success');
+  }catch(e){
+    toast('PDF export failed. Please try again.','error');
+    console.error(e);
+  }
+}
+</script>
+</body>
+</html>
